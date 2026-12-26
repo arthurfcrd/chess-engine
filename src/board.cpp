@@ -1,5 +1,6 @@
 #include "board.h"
 #include "types.h"
+#include <cstddef>
 #include <iostream>
 #include <stdexcept>
 
@@ -45,6 +46,32 @@ Board::Board() {
 	for (int sq = 0; sq < 64; sq++) {
 		mailbox[sq] = NoPiece;
 	}
+}
+
+Board Board::fromFen(const std::string& placement) {
+	Board board;
+	int file = 0, rank = 7;
+	for (char c : placement) {
+		if ('1' <= c && c <= '8') {
+			int empty = c - '0';
+			if (empty + file > 8) throw std::invalid_argument("Invalid FEN");
+			file += empty;
+		}
+		else if (c == '/') {
+			if (file != 8 || rank == 0) throw std::invalid_argument("Invalid FEN");
+			rank--;
+			file = 0;
+		}
+		else {
+			size_t p = PieceChars.find(c);
+			if (p >= 12 || file >= 8) throw std::invalid_argument("Invalid FEN");
+			int sq = makeSquare(file, rank);
+			board.putPiece((Piece) p, sq);
+			file++;
+		}
+	}
+	if (file != 8 || rank != 0) throw std::invalid_argument("Invalid FEN");
+	return board;
 }
 
 void Board::print() const {

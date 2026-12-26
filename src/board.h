@@ -22,6 +22,8 @@ private:
 public:
 	Board();
 
+	static Board fromFen(const std::string& placement);
+
 	void print() const;
 	void putPiece(Piece p, int sq);
 	void removePiece(int sq);
