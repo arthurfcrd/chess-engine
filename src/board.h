@@ -1,0 +1,27 @@
+#pragma once
+#include "types.h"
+#include <string>
+
+constexpr int makeSquare(int file, int rank) { return rank * 8 + file; }
+constexpr int fileOf(int sq) { return sq % 8; }
+constexpr int rankOf(int sq) { return sq / 8; }
+
+constexpr ulong bit(int sq) { return 1ULL << sq; }
+
+int squareFromString(const std::string &s);
+std::string squareToString(int sq);
+
+void printBitboard(ulong b);
+int popCount(ulong b);
+
+class Board {
+private:
+	ulong pieces[12] = {};
+	ulong occupancy[2] = {};
+	Piece mailbox[64];
+public:
+	Board();
+
+	void putPiece(Piece p, int sq);
+	void removePiece(int sq);
+};
