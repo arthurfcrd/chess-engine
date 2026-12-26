@@ -30,6 +30,7 @@ int popCount(ulong b) {
 
 void printBitboard(ulong b) {
 	for (int rank = 7; rank >= 0; rank--) {
+		std::cout << rank + 1 << "  ";
 		for (int file = 0; file < 8; file++) {
 			int sq = makeSquare(file, rank);
 			char c = (b >> sq) & 1 ? 'x' : '.';
@@ -37,13 +38,25 @@ void printBitboard(ulong b) {
 		}
 		std::cout << '\n';
 	}
-	std::cout << std::endl;
+	std::cout << "\n   a b c d e f g h" << std::endl;
 }
 
 Board::Board() {
 	for (int sq = 0; sq < 64; sq++) {
 		mailbox[sq] = NoPiece;
 	}
+}
+
+void Board::print() const {
+	for (int rank = 7; rank >= 0; rank--) {
+		std::cout << rank + 1 << "  ";
+		for (int file = 0; file < 8; file++) {
+			int sq = makeSquare(file, rank);
+			std::cout << pieceToChar(mailbox[sq]) << ' ';
+		}
+		std::cout << "\n";
+	}
+	std::cout << "\n   a b c d e f g h" << std::endl;
 }
 
 void Board::putPiece(Piece p, int sq) {
