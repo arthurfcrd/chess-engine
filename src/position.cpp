@@ -1,4 +1,5 @@
 #include "position.h"
+#include "attacks.h"
 #include "board.h"
 #include "move.h"
 #include "types.h"
@@ -131,4 +132,20 @@ void Position::makeMove(Move move) {
 	if (sideToMove == Black) fullMoveNumber++;
 
 	sideToMove = opposite(sideToMove);
+}
+
+void Position::addMoves(int from, ulong targets, std::vector<Move>& moves) const {
+	while (targets) {
+		int target = popLsb(targets);
+		moves.push_back(Move(from, target, board.pieceOn(target) == NoPiece ? Quiet : Capture));
+	}
+}
+
+void Position::generateKnightMoves(std::vector<Move>& moves) const {
+	ulong knights = board.piecesOf(makePiece(sideToMove, Knight));
+	while (knights) {
+		int knightSq = popLsb(knights);
+		ulong attacked = knightAttacks(knightSq) & ~board.occupancyOf(sideToMove);
+		addMoves(knightSq, attacked, moves);
+	}
 }

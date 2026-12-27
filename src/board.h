@@ -10,6 +10,11 @@ constexpr bool isOnBoard(int file, int rank) {
 	return 0 <= file && file < 8 && 0 <= rank && rank < 8;
 }
 
+constexpr int popLsb(ulong &b) {
+	int sq = __builtin_ctzll(b); // number of trailing zeros = index of the lowest set bit
+	b &= b - 1;
+	return sq;
+}
 constexpr ulong bit(int sq) { return 1ULL << sq; }
 
 int squareFromString(const std::string &s);
@@ -31,6 +36,10 @@ public:
 	void print() const;
 	void putPiece(Piece p, int sq);
 	void removePiece(int sq);
+
+	ulong piecesOf(Piece p) const { return pieces[p]; }
+	ulong occupancyOf(Color c) const { return occupancy[c]; }
+
 
 	Piece pieceOn(int sq) const { return mailbox[sq]; }
 

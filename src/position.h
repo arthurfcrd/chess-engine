@@ -2,14 +2,15 @@
 #include "board.h"
 #include "move.h"
 #include <cstdint>
+#include <vector>
 
 constexpr int NoSquare = -1;
 
 enum CastlingRight : uint8_t {
-        WhiteKingside = 1,
-        WhiteQueenside = 2,
-        BlackKingside = 4,
-        BlackQueenside = 8
+	WhiteKingside = 1,
+	WhiteQueenside = 2,
+	BlackKingside = 4,
+	BlackQueenside = 8
 };
 
 class Position {
@@ -20,10 +21,13 @@ private:
 	int enPassant = NoSquare;
 	int halfMoveClock = 0;
 	int fullMoveNumber = 1;
-public:
-        static Position fromFen(const std::string &fen);
-        void print() const;
 
-        void makeMove(Move move);
+	void addMoves(int from, ulong targets, std::vector<Move>& moves) const;
+	void generateKnightMoves(std::vector<Move>& moves) const; // append to moves
+public:
+	static Position fromFen(const std::string &fen);
+	void print() const;
+
+	void makeMove(Move move);
 };
 
