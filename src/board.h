@@ -42,6 +42,7 @@ public:
 	ulong occupied() const { return occupancyOf(White) | occupancyOf(Black); }
 
 	Piece pieceOn(int sq) const { return mailbox[sq]; }
+	int kingSquare(Color c) const;
 
 	bool isSquareAttacked(int sq, Color by) const; // is sq attacked by any piece of color by?
 };

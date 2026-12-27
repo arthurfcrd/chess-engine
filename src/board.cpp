@@ -1,6 +1,7 @@
 #include "board.h"
-#include "types.h"
 #include "attacks.h"
+#include "types.h"
+#include <cassert>
 #include <cstddef>
 #include <iostream>
 #include <stdexcept>
@@ -49,29 +50,31 @@ Board::Board() {
 	}
 }
 
-Board Board::fromFen(const std::string& placement) {
+Board Board::fromFen(const std::string &placement) {
 	Board board;
 	int file = 0, rank = 7;
 	for (char c : placement) {
 		if ('1' <= c && c <= '8') {
 			int empty = c - '0';
-			if (empty + file > 8) throw std::invalid_argument("Invalid FEN");
+			if (empty + file > 8)
+				throw std::invalid_argument("Invalid FEN");
 			file += empty;
-		}
-		else if (c == '/') {
-			if (file != 8 || rank == 0) throw std::invalid_argument("Invalid FEN");
+		} else if (c == '/') {
+			if (file != 8 || rank == 0)
+				throw std::invalid_argument("Invalid FEN");
 			rank--;
 			file = 0;
-		}
-		else {
+		} else {
 			size_t p = PieceChars.find(c);
-			if (p >= 12 || file >= 8) throw std::invalid_argument("Invalid FEN");
+			if (p >= 12 || file >= 8)
+				throw std::invalid_argument("Invalid FEN");
 			int sq = makeSquare(file, rank);
-			board.putPiece((Piece) p, sq);
+			board.putPiece((Piece)p, sq);
 			file++;
 		}
 	}
-	if (file != 8 || rank != 0) throw std::invalid_argument("Invalid FEN");
+	if (file != 8 || rank != 0)
+		throw std::invalid_argument("Invalid FEN");
 	return board;
 }
 
@@ -97,7 +100,8 @@ void Board::putPiece(Piece p, int sq) {
 
 void Board::removePiece(int sq) {
 	Piece p = mailbox[sq];
-	if (p == NoPiece) return;
+	if (p == NoPiece)
+		return;
 	pieces[p] ^= bit(sq);
 	occupancy[colorOf(p)] ^= bit(sq);
 	mailbox[sq] = NoPiece;
@@ -105,11 +109,22 @@ void Board::removePiece(int sq) {
 
 bool Board::isSquareAttacked(int sq, Color by) const {
 	ulong occupied = occupancy[White] | occupancy[Black];
-	if (knightAttacks(sq) & pieces[makePiece(by, Knight)]) return true;
+	if (knightAttacks(sq) & pieces[makePiece(by, Knight)])
+		return true;
 	ulong queens = pieces[makePiece(by, Queen)];
-	if (bishopAttacks(sq, occupied) & (pieces[makePiece(by, Bishop)] | queens)) return true;
-	if (rookAttacks(sq, occupied) & (pieces[makePiece(by, Rook)] | queens)) return true;
-	if (pawnAttacks(sq, opposite(by)) & pieces[makePiece(by, Pawn)]) return true;
-	if (kingAttacks(sq) & pieces[makePiece(by, King)]) return true;
+	if (bishopAttacks(sq, occupied) & (pieces[makePiece(by, Bishop)] | queens))
+		return true;
+	if (rookAttacks(sq, occupied) & (pieces[makePiece(by, Rook)] | queens))
+		return true;
+	if (pawnAttacks(sq, opposite(by)) & pieces[makePiece(by, Pawn)])
+		return true;
+	if (kingAttacks(sq) & pieces[makePiece(by, King)])
+		return true;
 	return false;
+}
+
+int Board::kingSquare(Color c) const {
+	ulong king = piecesOf(makePiece(c, King));
+	assert(king);
+	return popLsb(king);
 }

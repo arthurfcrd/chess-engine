@@ -151,9 +151,7 @@ void Position::generateKnightMoves(std::vector<Move>& moves) const {
 }
 
 void Position::generateKingMoves(std::vector<Move>& moves) const {
-	ulong king = board.piecesOf(makePiece(sideToMove, King));
-	assert(king);
-	int kingSq = popLsb(king);
+	int kingSq = board.kingSquare(sideToMove);
 	ulong attacked = kingAttacks(kingSq) & ~board.occupancyOf(sideToMove);
 	addMoves(kingSq, attacked, moves);
 }
@@ -220,5 +218,29 @@ void Position::generateQueenMoves(std::vector<Move> &moves) const {
 		int queenSq = popLsb(queens);
 		ulong attacked = queenAttacks(queenSq, board.occupied()) & ~board.occupancyOf(sideToMove);
 		addMoves(queenSq, attacked, moves);
+	}
+}
+
+void Position::generateCastlingMoves(std::vector<Move>& moves) const {
+	bool kingSide = (sideToMove == White ? WhiteKingside : BlackKingside) & castling;
+	bool queenSide = (sideToMove == White ? WhiteQueenside : BlackQueenside) & castling;
+	int kingSq = board.kingSquare(sideToMove);
+	if (isInCheck(sideToMove)) return;
+	Color enemy = opposite(sideToMove);
+	if (kingSide) {
+		ulong targetSquares = bit(kingSq + 1) | bit(kingSq + 2);
+		if (!(board.occupied() & targetSquares) 
+			&& !board.isSquareAttacked(kingSq + 1, enemy)
+			&& !board.isSquareAttacked(kingSq + 2, enemy)
+		)
+			moves.push_back(Move(kingSq, kingSq + 2, KingCastle));
+	}
+	if (queenSide) {
+		ulong targetSquares = bit(kingSq - 1) | bit(kingSq - 2) | bit(kingSq - 3);
+		if (!(board.occupied() & targetSquares) 
+			&& !board.isSquareAttacked(kingSq - 1, enemy)
+			&& !board.isSquareAttacked(kingSq - 2, enemy)
+		)
+			moves.push_back(Move(kingSq, kingSq - 2, QueenCastle));
 	}
 }

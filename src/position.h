@@ -1,6 +1,7 @@
 #pragma once
 #include "board.h"
 #include "move.h"
+#include "types.h"
 #include <cstdint>
 #include <vector>
 
@@ -29,10 +30,12 @@ private:
 	void generateRookMoves(std::vector<Move>& moves) const; // append to moves
 	void generateQueenMoves(std::vector<Move>& moves) const; // append to moves
 	void generatePawnMoves(std::vector<Move>& moves) const; // append to moves
+	void generateCastlingMoves(std::vector<Move>& moves) const; // append to moves
 public:
 	static Position fromFen(const std::string &fen);
 	void print() const;
 
+	bool isInCheck(Color c) const { return board.isSquareAttacked(board.kingSquare(c), opposite(c)); }
 	void makeMove(Move move);
 };
 
