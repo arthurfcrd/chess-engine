@@ -37,5 +37,6 @@ public:
 
 	bool isInCheck(Color c) const { return board.isSquareAttacked(board.kingSquare(c), opposite(c)); }
 	void makeMove(Move move);
+	std::vector<Move> legalMoves() const;
 };
 

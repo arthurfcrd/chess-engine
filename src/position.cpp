@@ -244,3 +244,27 @@ void Position::generateCastlingMoves(std::vector<Move>& moves) const {
 			moves.push_back(Move(kingSq, kingSq - 2, QueenCastle));
 	}
 }
+
+std::vector<Move> Position::legalMoves() const {
+	std::vector<Move> moves, legal;
+	moves.reserve(64);
+	legal.reserve(64);
+
+	generatePawnMoves(moves);
+	generateKnightMoves(moves);
+	generateBishopMoves(moves);
+	generateRookMoves(moves);
+	generateQueenMoves(moves);
+	generateKingMoves(moves);
+	generateCastlingMoves(moves);
+	
+
+	for (Move move : moves) {
+		Position after = *this;
+		after.makeMove(move);
+		if (!after.isInCheck(sideToMove))
+			legal.push_back(move);
+	}
+
+	return legal;
+}
