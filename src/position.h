@@ -1,5 +1,6 @@
 #pragma once
 #include "board.h"
+#include "move.h"
 #include <cstdint>
 
 constexpr int NoSquare = -1;
@@ -22,5 +23,7 @@ private:
 public:
         static Position fromFen(const std::string &fen);
         void print() const;
+
+        void makeMove(Move move);
 };
 

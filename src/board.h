@@ -32,5 +32,7 @@ public:
 	void putPiece(Piece p, int sq);
 	void removePiece(int sq);
 
+	Piece pieceOn(int sq) const { return mailbox[sq]; }
+
 	bool isSquareAttacked(int sq, Color by) const; // is sq attacked by any piece of color by?
 };

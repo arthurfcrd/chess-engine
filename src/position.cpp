@@ -1,6 +1,8 @@
 #include "position.h"
 #include "board.h"
+#include "move.h"
 #include "types.h"
+#include <cassert>
 #include <cstddef>
 #include <iostream>
 #include <sstream>
@@ -76,4 +78,57 @@ void Position::print() const {
 	if (fullMoveNumber != 0)
 		std::cout << "Move " << fullMoveNumber << "\n";
 	std::cout << std::endl;
+}
+
+void Position::makeMove(Move move) {
+	// save the moving piece
+	Piece piece = board.pieceOn(move.from());
+	assert(piece != NoPiece && colorOf(piece) == sideToMove);
+
+	// remove the moving piece
+	board.removePiece(move.from());
+	
+	// remove the captured piece
+	if (move.isCapture()) {
+		int target = move.to();
+		if (move.flag() == EnPassant) {
+			if (sideToMove == White) target -= 8;
+			else target += 8;
+		}
+		board.removePiece(target);
+	}
+	
+	// put the piece on to
+	if (move.isPromotion()) board.putPiece(makePiece(sideToMove, move.promotionType()), move.to());
+	else board.putPiece(piece, move.to());
+
+	// castling
+	if (move.flag() == KingCastle) {
+		board.removePiece(sideToMove == White ? SQ_H1 : SQ_H8);
+		board.putPiece(makePiece(sideToMove, Rook), sideToMove == White ? SQ_F1 : SQ_F8);
+	}
+	else if (move.flag() == QueenCastle) {
+		board.removePiece(sideToMove == White ? SQ_A1 : SQ_A8);
+		board.putPiece(makePiece(sideToMove, Rook), sideToMove == White ? SQ_D1 : SQ_D8);
+	}
+
+	// update castling rights
+	if (piece == WhiteKing) castling &= ~(WhiteKingside | WhiteQueenside);
+	if (piece == BlackKing) castling &= ~(BlackKingside | BlackQueenside);
+	if (move.from() == SQ_H1 || move.to() == SQ_H1) castling &= ~WhiteKingside;
+	if (move.from() == SQ_A1 || move.to() == SQ_A1) castling &= ~WhiteQueenside;
+	if (move.from() == SQ_H8 || move.to() == SQ_H8) castling &= ~BlackKingside;
+	if (move.from() == SQ_A8 || move.to() == SQ_A8) castling &= ~BlackQueenside;
+
+	// update en passant square
+	if (move.flag() == DoublePush) enPassant = (move.to() + move.from()) / 2;
+	else enPassant = NoSquare;
+
+	// clocks
+	if (move.isCapture() || piece == WhitePawn || piece == BlackPawn) halfMoveClock = 0;
+	else halfMoveClock++;
+
+	if (sideToMove == Black) fullMoveNumber++;
+
+	sideToMove = opposite(sideToMove);
 }
