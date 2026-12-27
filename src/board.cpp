@@ -1,5 +1,6 @@
 #include "board.h"
 #include "types.h"
+#include "attacks.h"
 #include <cstddef>
 #include <iostream>
 #include <stdexcept>
@@ -100,4 +101,15 @@ void Board::removePiece(int sq) {
 	pieces[p] ^= bit(sq);
 	occupancy[colorOf(p)] ^= bit(sq);
 	mailbox[sq] = NoPiece;
+}
+
+bool Board::isSquareAttacked(int sq, Color by) const {
+	ulong occupied = occupancy[White] | occupancy[Black];
+	if (knightAttacks(sq) & pieces[makePiece(by, Knight)]) return true;
+	ulong queens = pieces[makePiece(by, Queen)];
+	if (bishopAttacks(sq, occupied) & (pieces[makePiece(by, Bishop)] | queens)) return true;
+	if (rookAttacks(sq, occupied) & (pieces[makePiece(by, Rook)] | queens)) return true;
+	if (pawnAttacks(sq, opposite(by)) & pieces[makePiece(by, Pawn)]) return true;
+	if (kingAttacks(sq) & pieces[makePiece(by, King)]) return true;
+	return false;
 }

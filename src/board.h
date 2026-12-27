@@ -31,4 +31,6 @@ public:
 	void print() const;
 	void putPiece(Piece p, int sq);
 	void removePiece(int sq);
+
+	bool isSquareAttacked(int sq, Color by) const; // is sq attacked by any piece of color by?
 };
