@@ -6,6 +6,10 @@ constexpr int makeSquare(int file, int rank) { return rank * 8 + file; }
 constexpr int fileOf(int sq) { return sq % 8; }
 constexpr int rankOf(int sq) { return sq / 8; }
 
+constexpr bool isOnBoard(int file, int rank) {
+	return 0 <= file && file < 8 && 0 <= rank && rank < 8;
+}
+
 constexpr ulong bit(int sq) { return 1ULL << sq; }
 
 int squareFromString(const std::string &s);

@@ -1,8 +1,8 @@
 #include "position.h"
 #include "board.h"
 #include "types.h"
-#include <iostream>
 #include <cstddef>
+#include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <string_view>
@@ -38,9 +38,9 @@ Position Position::fromFen(const std::string &fen) {
 	// en passant
 	if (enPassantField != "-") {
 		int sq = squareFromString(enPassantField);
-        if (rankOf(sq) != (position.sideToMove == White ? 5 : 2))
-                throw std::invalid_argument("Invalid FEN");
-        position.enPassant = sq;
+		if (rankOf(sq) != (position.sideToMove == White ? 5 : 2))
+			throw std::invalid_argument("Invalid FEN");
+		position.enPassant = sq;
 	}
 
 	// halfmove clock
@@ -58,7 +58,8 @@ void Position::print() const {
 	std::cout << (sideToMove == White ? "White" : "Black") << " to move\n";
 
 	std::cout << "Castling: ";
-	if (castling == 0) std::cout << '-';
+	if (castling == 0)
+		std::cout << '-';
 	else {
 		for (int i = 0; i < 4; i++) {
 			if (1 & (castling >> i))
@@ -67,10 +68,12 @@ void Position::print() const {
 	}
 	std::cout << "\n";
 
-	std::cout << "En passant: " << (enPassant == NoSquare ? "-" : squareToString(enPassant)) << "\n";
+	std::cout << "En passant: " << (enPassant == NoSquare ? "-" : squareToString(enPassant))
+	          << "\n";
 
 	std::cout << "Half move clock: " << halfMoveClock << "\n";
 
-	if (fullMoveNumber != 0) std::cout << "Move " << fullMoveNumber << "\n";
+	if (fullMoveNumber != 0)
+		std::cout << "Move " << fullMoveNumber << "\n";
 	std::cout << std::endl;
 }
