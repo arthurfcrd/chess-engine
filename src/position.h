@@ -24,6 +24,11 @@ private:
 
 	void addMoves(int from, ulong targets, std::vector<Move>& moves) const;
 	void generateKnightMoves(std::vector<Move>& moves) const; // append to moves
+	void generateKingMoves(std::vector<Move>& moves) const; // append to moves
+	void generateBishopMoves(std::vector<Move>& moves) const; // append to moves
+	void generateRookMoves(std::vector<Move>& moves) const; // append to moves
+	void generateQueenMoves(std::vector<Move>& moves) const; // append to moves
+	void generatePawnMoves(std::vector<Move>& moves) const; // append to moves
 public:
 	static Position fromFen(const std::string &fen);
 	void print() const;

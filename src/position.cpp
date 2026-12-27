@@ -145,7 +145,80 @@ void Position::generateKnightMoves(std::vector<Move>& moves) const {
 	ulong knights = board.piecesOf(makePiece(sideToMove, Knight));
 	while (knights) {
 		int knightSq = popLsb(knights);
-		ulong attacked = knightAttacks(knightSq) & ~board.occupancyOf(sideToMove);
+		ulong attacked = knightAttacks(knightSq) & ~board.occupancyOf(sideToMove); // don't capture your own pieces...
 		addMoves(knightSq, attacked, moves);
+	}
+}
+
+void Position::generateKingMoves(std::vector<Move>& moves) const {
+	ulong king = board.piecesOf(makePiece(sideToMove, King));
+	assert(king);
+	int kingSq = popLsb(king);
+	ulong attacked = kingAttacks(kingSq) & ~board.occupancyOf(sideToMove);
+	addMoves(kingSq, attacked, moves);
+}
+
+void Position::generateBishopMoves(std::vector<Move>& moves) const {
+	ulong bishops = board.piecesOf(makePiece(sideToMove, Bishop));
+	while (bishops) {
+		int bishopSq = popLsb(bishops);
+		ulong attacked = bishopAttacks(bishopSq, board.occupied()) & ~board.occupancyOf(sideToMove);
+		addMoves(bishopSq, attacked, moves);
+	}
+}
+
+void Position::generateRookMoves(std::vector<Move> &moves) const {
+	ulong rooks = board.piecesOf(makePiece(sideToMove, Rook));
+	while (rooks) {
+		int rookSq = popLsb(rooks);
+		ulong attacked = rookAttacks(rookSq, board.occupied()) & ~board.occupancyOf(sideToMove);
+		addMoves(rookSq, attacked, moves);
+	}
+}
+
+static void addPawnMoves(int from, int to, bool capture, std::vector<Move>& moves) {
+	if (rankOf(to) == 0 || rankOf(to) == 7) {
+		int first = capture ? PromoCaptureKnight : PromoKnight;
+		for (int i = 0; i < 4; i++) {
+			moves.push_back(Move(from, to, MoveFlag(first + i)));
+		}
+	}
+	else {
+		moves.push_back(Move(from, to, capture ? Capture : Quiet));
+	}
+}
+
+void Position::generatePawnMoves(std::vector<Move> &moves) const {
+	ulong pawns = board.piecesOf(makePiece(sideToMove, Pawn));
+	int forward = sideToMove == White ? 8 : -8;
+	int startingRank = sideToMove == White ? 1 : 6;
+	while (pawns) {
+		int pawnSq = popLsb(pawns);
+		ulong attacked = pawnAttacks(pawnSq, sideToMove);
+		ulong targets = attacked & board.occupancyOf(opposite(sideToMove));
+		while (targets) {
+			int to = popLsb(targets);
+			addPawnMoves(pawnSq, to, true, moves);
+		}
+
+		// en passant
+		if (enPassant != NoSquare && (attacked & bit(enPassant)))
+			moves.push_back(Move(pawnSq, enPassant, EnPassant));
+
+		// pushes
+		if (board.pieceOn(pawnSq + forward) == NoPiece) {
+			addPawnMoves(pawnSq, pawnSq + forward, false, moves);
+			if (rankOf(pawnSq) == startingRank && board.pieceOn(pawnSq + 2 * forward) == NoPiece)
+				moves.push_back(Move(pawnSq, pawnSq + 2 * forward, DoublePush));
+		}
+	}
+}
+
+void Position::generateQueenMoves(std::vector<Move> &moves) const {
+	ulong queens = board.piecesOf(makePiece(sideToMove, Queen));
+	while (queens) { // there can be multiple queens
+		int queenSq = popLsb(queens);
+		ulong attacked = queenAttacks(queenSq, board.occupied()) & ~board.occupancyOf(sideToMove);
+		addMoves(queenSq, attacked, moves);
 	}
 }

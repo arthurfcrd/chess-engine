@@ -39,7 +39,7 @@ public:
 
 	ulong piecesOf(Piece p) const { return pieces[p]; }
 	ulong occupancyOf(Color c) const { return occupancy[c]; }
-
+	ulong occupied() const { return occupancyOf(White) | occupancyOf(Black); }
 
 	Piece pieceOn(int sq) const { return mailbox[sq]; }
 
