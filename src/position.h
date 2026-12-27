@@ -35,6 +35,9 @@ public:
 	static Position fromFen(const std::string &fen);
 	void print() const;
 
+	const Board& getBoard() const { return board; }
+	Color getSideToMove() const { return sideToMove; }
+
 	bool isInCheck(Color c) const { return board.isSquareAttacked(board.kingSquare(c), opposite(c)); }
 	void makeMove(Move move);
 	std::vector<Move> legalMoves() const;
