@@ -11,5 +11,7 @@ release:
 test:
 	g++ $(FLAGS) -O2 -Isrc tests/perft.cpp $(SOURCES) -o perft.out
 	./perft.out
+	g++ $(FLAGS) -O2 -Isrc tests/search.cpp $(SOURCES) -o search.out
+	./search.out
 
 .PHONY: debug release test

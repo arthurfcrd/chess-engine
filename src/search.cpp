@@ -5,21 +5,23 @@
 
 constexpr int MateScore = 100000;
 
-int negamax(const Position &position, int depth, int ply){
+int negamax(const Position &position, int depth, int ply, int alpha, int beta){
 	std::vector<Move> legalMoves = position.legalMoves();
 	if (legalMoves.empty()){
 		if (position.isInCheck(position.getSideToMove())) return -MateScore + ply;
 		else return 0;
 	}
 	if (depth == 0) return evaluate(position);
-	int max = -MateScore;
+	int value = -MateScore;
 	for (const auto& move : legalMoves) {
 		Position next = position;
 		next.makeMove(move);
-		int score = -negamax(next, depth - 1, ply + 1);
-		if (score > max) max = score;
+		int score = -negamax(next, depth - 1, ply + 1, -beta, -alpha);
+		if (score > value) value = score;
+		alpha = alpha > value ? alpha : value;
+		if (alpha >= beta) break;
 	}
-	return max;
+	return value;
 }
 
 Move findBestMove(const Position &position, int depth){
@@ -31,7 +33,7 @@ Move findBestMove(const Position &position, int depth){
 	for (Move move : legalMoves) {
 		Position next = position;
 		next.makeMove(move);
-		int score = -negamax(next, depth - 1, 1);
+		int score = -negamax(next, depth - 1, 1, -MateScore, -bestEval);
 		if (score > bestEval) {
 			best = move;
 			bestEval = score;
