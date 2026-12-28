@@ -49,7 +49,7 @@ int main() {
 
 			// the chosen move must reach the best score too
 			Position next = position;
-			next.makeMove(findBestMove(position, depth));
+			next.makeMove(findBestMoveIterative(position, depth));
 			int best = -plainNegamax(next, depth - 1, 1);
 
 			bool ok = actual == expected && best == expected;

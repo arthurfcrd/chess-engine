@@ -33,6 +33,8 @@ public:
 		assert(0 <= to && to < 64);
 	}
 
+	constexpr bool operator== (const Move& other) const { return data == other.data; }
+
 	constexpr int from() const { return data & 0x3f; }
 	constexpr int to() const { return (data >> 6) & 0x3f; }
 	constexpr MoveFlag flag() const { return MoveFlag(data >> 12); }

@@ -10,7 +10,8 @@ constexpr int MateScore = 100000;
 
 uint64_t nodeCount = 0;
 
-static int scoreMove(const Position &position, Move move) {
+static int scoreMove(const Position &position, Move move, Move firstMove) {
+	if (move == firstMove) return 1000000;
 	const Board &board = position.getBoard();
 	int score = 0;
 	if (move.isCapture()) {
@@ -27,11 +28,12 @@ static int scoreMove(const Position &position, Move move) {
 }
 
 static void sortMoves(const Position &position,
-                      std::vector<Move> &moves) { // sort moves in place by score
+                      std::vector<Move> &moves,
+					  Move tryFirst) { // sort moves in place by score
 	int scores[256]; // there won't be more legal moves than that for any given position
 	for (size_t i = 0; i < moves.size(); i++) {
 		Move move = moves[i];
-		int score = scoreMove(position, move);
+		int score = scoreMove(position, move, tryFirst);
 		size_t j = i;
 		while (j > 0 && scores[j - 1] < score) {
 			moves[j] = moves[j - 1];
@@ -62,7 +64,7 @@ int quiescence(const Position &position, int ply, int alpha, int beta) {
 	if (bestEval > alpha)
 		alpha = bestEval;
 
-	sortMoves(position, legalMoves);
+	sortMoves(position, legalMoves, Move());
 	for (const auto &move : legalMoves) {
 		if (!move.isCapture() && !move.isPromotion())
 			continue;
@@ -88,7 +90,7 @@ int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 		else
 			return 0;
 	}
-	sortMoves(position, legalMoves); // look at 'better' moves first to prune more branches
+	sortMoves(position, legalMoves, Move()); // look at 'better' moves first to prune more branches
 	int value = -MateScore;
 	for (const auto &move : legalMoves) {
 		Position next = position;
@@ -103,12 +105,12 @@ int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 	return value;
 }
 
-Move findBestMove(const Position &position, int depth) {
+static Move findBestMoveAtDepth(const Position &position, int depth, Move previousBest) {
 	assert(depth >= 1);
 	std::vector<Move> legalMoves = position.legalMoves();
 	if (legalMoves.empty())
 		return Move();
-	sortMoves(position, legalMoves);
+	sortMoves(position, legalMoves, previousBest);
 	Move best;
 	int bestEval = -MateScore;
 	for (Move move : legalMoves) {
@@ -121,4 +123,13 @@ Move findBestMove(const Position &position, int depth) {
 		}
 	}
 	return best;
+}
+
+Move findBestMoveIterative(const Position& position, int maxDepth) {
+	assert(maxDepth >= 1);
+	Move bestMove = findBestMoveAtDepth(position, 1, Move());
+	for (int depth = 2; depth <= maxDepth; depth++) {
+		bestMove = findBestMoveAtDepth(position, depth, bestMove);
+	}
+	return bestMove;
 }

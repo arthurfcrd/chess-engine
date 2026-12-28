@@ -54,7 +54,7 @@ void uciLoop() {
 			if (position.legalMoves().empty())
 				std::cout << "bestmove 0000" << std::endl;
 			else
-				std::cout << "bestmove " << findBestMove(position, 5).toString() << std::endl;
+				std::cout << "bestmove " << findBestMoveIterative(position, 5).toString() << std::endl;
 		} else if (command == "quit") {
 			break;
 		}
