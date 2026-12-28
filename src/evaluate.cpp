@@ -2,15 +2,6 @@
 #include "board.h"
 #include "types.h"
 
-constexpr int searchValues[6] = {
-    100, // pawn
-    320, // knight
-    330, // bishop
-    500, // rook
-    900, // queen
-    0    // king
-};
-
 namespace {
 constexpr int EvalMg[6] = {82, 337, 365, 477, 1025, 0};
 constexpr int EvalEg[6] = {94, 281, 297, 512, 936, 0};

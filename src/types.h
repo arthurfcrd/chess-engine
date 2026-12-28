@@ -38,6 +38,15 @@ enum Piece : uint8_t {
 	NoPiece
 };
 
+constexpr int searchValues[6] = {
+    100, // pawn
+    320, // knight
+    330, // bishop
+    500, // rook
+    900, // queen
+    0    // king
+};
+
 constexpr char pieceToChar(Piece p) { return PieceChars[p]; }
 
 constexpr Piece makePiece(Color c, PieceType t) { return Piece(c * 6 + t); }
