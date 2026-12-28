@@ -14,4 +14,14 @@ test:
 	g++ $(FLAGS) -O2 -Isrc tests/search.cpp $(SOURCES) -o search.out
 	./search.out
 
-.PHONY: debug release test
+play: check-gui release
+	xboard -fcp ./chess-engine -fd "$(CURDIR)" -fUCI -mode MachineBlack -tc 10 -inc 5
+
+check-gui:
+	@command -v xboard > /dev/null && command -v polyglot > /dev/null || { \
+		echo "make play needs xboard and polyglot:"; \
+		echo "  Ubuntu/Debian: sudo apt install xboard polyglot"; \
+		echo "  macOS: brew install --cask xquartz && brew install xboard polyglot"; \
+		exit 1; }
+
+.PHONY: debug release test play check-gui

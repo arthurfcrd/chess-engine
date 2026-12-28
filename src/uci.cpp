@@ -17,8 +17,8 @@ void uciLoop() {
 		stream >> command;
 
 		if (command == "uci") {
-			std::cout << "id name MyEngine\n";
-			std::cout << "id author Arthur\n";
+			std::cout << "id name Tilde\n";
+			std::cout << "id author Ouloug\n";
 			std::cout << "uciok" << std::endl;
 		} else if (command == "isready") {
 			std::cout << "readyok" << std::endl;
