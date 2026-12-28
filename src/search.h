@@ -1,5 +1,8 @@
 #pragma once
 #include "position.h"
+#include <cstdint>
+
+extern uint64_t nodeCount; // positions visited by negamax, reset by the caller
 
 int negamax(const Position& position, int depth, int ply, int alpha, int beta); // best score for the side to move
 Move findBestMove(const Position& position, int depth);

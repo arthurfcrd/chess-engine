@@ -1,7 +1,7 @@
+#include "perft.h"
 #include "position.h"
 #include <cstdint>
 #include <iostream>
-#include <vector>
 
 struct Test {
 	const char *fen;
@@ -16,18 +16,6 @@ constexpr Test tests[] = {
 	{"r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1", 3, 9467},
 	{"rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8", 3, 62379},
 };
-
-uint64_t perft(Position position, int depth) {
-	if (depth == 0) return 1ULL;
-	uint64_t nodes = 0;
-	std::vector<Move> moves = position.legalMoves();
-	for (Move move : moves) {
-		Position next = position;
-		next.makeMove(move);
-		nodes += perft(next, depth - 1);
-	}
-	return nodes;
-}
 
 int main() {
 	int failed = 0;

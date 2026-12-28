@@ -5,7 +5,10 @@
 
 constexpr int MateScore = 100000;
 
+uint64_t nodeCount = 0;
+
 int negamax(const Position &position, int depth, int ply, int alpha, int beta){
+	nodeCount++;
 	std::vector<Move> legalMoves = position.legalMoves();
 	if (legalMoves.empty()){
 		if (position.isInCheck(position.getSideToMove())) return -MateScore + ply;
