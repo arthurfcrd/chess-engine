@@ -43,18 +43,52 @@ static void sortMoves(const Position &position,
 	}
 }
 
+int quiescence(const Position &position, int ply, int alpha, int beta) {
+	nodeCount++;
+
+	std::vector<Move> legalMoves = position.legalMoves();
+	if (legalMoves.empty()) {
+		if (position.isInCheck(position.getSideToMove()))
+			return -MateScore + ply; // to favor shorter mates
+		else
+			return 0;
+	}
+
+	int staticEval = evaluate(position);
+	// stand pat
+	int bestEval = staticEval;
+	if (bestEval >= beta) // doing nothing is already too good for opponent to allow
+		return bestEval;
+	if (bestEval > alpha)
+		alpha = bestEval;
+
+	sortMoves(position, legalMoves);
+	for (const auto &move : legalMoves) {
+		if (!move.isCapture() && !move.isPromotion())
+			continue;
+		Position next = position;
+		next.makeMove(move);
+		int score = -quiescence(next, ply + 1, -beta, -alpha);
+		if (score >= beta)
+			return score;
+		alpha = alpha > score ? alpha : score;
+		bestEval = bestEval > score ? bestEval : score;
+	}
+	return bestEval;
+}
+
 int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
+	if (depth == 0)
+		return quiescence(position, ply, alpha, beta); // still look through possible captures to avoid leaving pieces hanging and limit horizon effect
 	nodeCount++;
 	std::vector<Move> legalMoves = position.legalMoves();
 	if (legalMoves.empty()) {
 		if (position.isInCheck(position.getSideToMove()))
-			return -MateScore + ply;
+			return -MateScore + ply; // to favor shorter mates
 		else
 			return 0;
 	}
-	if (depth == 0)
-		return evaluate(position);
-	sortMoves(position, legalMoves);
+	sortMoves(position, legalMoves); // look at 'better' moves first to prune more branches
 	int value = -MateScore;
 	for (const auto &move : legalMoves) {
 		Position next = position;
