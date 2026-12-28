@@ -1,0 +1,2 @@
+date,commit,depth,search_nodes,search_time,search_nps,perft_nodes,perft_time,perft_nps
+2026-12-28,49cbb84,5,19704964,30.916,637381,99989363,6.339,15774776
