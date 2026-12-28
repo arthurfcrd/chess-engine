@@ -1,4 +1,5 @@
 #pragma once
 #include "position.h"
 
-int evaluate(const Position& position); // just counts the material
+void initTables();
+int evaluate(const Position& position);
