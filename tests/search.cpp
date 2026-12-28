@@ -33,6 +33,7 @@ constexpr const char *fens[] = {
 };
 
 int main() {
+	initTables();
 	int failed = 0;
 	for (const char *fen : fens) {
 		Position position = Position::fromFen(fen);
