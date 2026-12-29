@@ -119,10 +119,13 @@ static SearchLimits parseGo(std::istringstream &stream, Color sideToMove) {
 
 static void handleGo(std::istringstream &stream, const Position &position) {
 	SearchLimits limits = parseGo(stream, position.getSideToMove());
+	limits.printInfo = true;
 	if (position.legalMoves().empty())
 		std::cout << "bestmove 0000" << std::endl;
-	else
-		std::cout << "bestmove " << findBestMoveIterative(position, limits).toString() << std::endl;
+	else {
+		Move bestMove = findBestMoveIterative(position, limits);
+		std::cout << "bestmove " << bestMove.toString() << std::endl;
+	}
 }
 
 void uciLoop() {

@@ -7,6 +7,7 @@ extern uint64_t nodeCount; // positions visited by negamax, reset by the caller
 struct SearchLimits {
 	int moveTimeMs = -1; // -1 for no limit
 	int maxDepth   =  5;
+	bool printInfo = false;
 };
 
 int quiescence(const Position &position, int ply, int alpha, int beta);
