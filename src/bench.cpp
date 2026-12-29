@@ -65,7 +65,7 @@ void bench(int depth) {
 	nodeCount = 0;
 	auto start = Clock::now();
 	for (const char *fen : searchFens)
-		findBestMoveIterative(Position::fromFen(fen), depth);
+		findBestMoveIterative(Position::fromFen(fen), SearchLimits {.maxDepth = depth});
 	printResult("search depth " + std::to_string(depth), nodeCount, start);
 
 	uint64_t nodes = 0;

@@ -16,9 +16,10 @@ struct MetaState {
 	int winc = 0;
 	int binc = 0;
 	int movesToGo = -1;
+	int depth = -1;
 };
 
-static void handlePosition(std::istringstream &stream, Position &position){
+static void handlePosition(std::istringstream &stream, Position &position) {
 	std::string word;
 
 	stream >> word;
@@ -51,54 +52,55 @@ static void handlePosition(std::istringstream &stream, Position &position){
 static int timeForMove(int remaining, int increment, int movesToGo) {
 	int minTime = 1;
 	int maxTime = remaining - latencyMargin;
-	int time = remaining / (movesToGo == -1 ? 20 : movesToGo); 
+	int time = remaining / (movesToGo == -1 ? 20 : movesToGo);
 	time += increment / 2;
-	if (time > maxTime) time = maxTime;
-	if (time < minTime) time = minTime;
+	if (time > maxTime)
+		time = maxTime;
+	if (time < minTime)
+		time = minTime;
 	return time;
 }
 
-static SearchLimits parseGo(std::istringstream &stream, Color sideToMove){
+static SearchLimits parseGo(std::istringstream &stream, Color sideToMove) {
 	SearchLimits limits;
-	std::string word; 
+	std::string word;
 	MetaState state;
 	int value;
 	while (stream >> word) {
-		if (word == "wtime"){
+		if (word == "wtime") {
 			stream >> value;
-			if (value < 0) value = 0;
+			if (value < 0)
+				value = 0;
 			state.wtime = value;
-		}
-		else if (word == "btime"){
+		} else if (word == "btime") {
 			stream >> value;
-			if (value < 0) value = 0;
+			if (value < 0)
+				value = 0;
 			state.btime = value;
-		}
-		else if (word == "movetime"){
+		} else if (word == "movetime") {
 			stream >> value;
 			if (value > 0) {
-				limits.moveTimeMs = value - latencyMargin > 1 ? value - latencyMargin : 1; 
+				limits.moveTimeMs = value - latencyMargin > 1 ? value - latencyMargin : 1;
 				// take latency into account to not answer late
 			}
-		}
-		else if (word == "infinite"){
+		} else if (word == "infinite") {
 			limits.moveTimeMs = -1; // no time limit
-		}
-		else if (word == "winc"){
+		} else if (word == "winc") {
 			stream >> value;
-			if (value > 0) state.winc = value;
-		}
-		else if (word == "binc"){
+			if (value > 0)
+				state.winc = value;
+		} else if (word == "binc") {
 			stream >> value;
-			if (value > 0) state.binc = value;
-		}
-		else if (word == "depth"){
+			if (value > 0)
+				state.binc = value;
+		} else if (word == "depth") {
 			stream >> value;
-			if (value >= 1) limits.maxDepth = value;
-		}
-		else if (word == "movestogo"){
+			if (value >= 1)
+				state.depth = value;
+		} else if (word == "movestogo") {
 			stream >> value;
-			if (value < 1) value = -1;
+			if (value < 1)
+				value = -1;
 			state.movesToGo = value;
 		}
 	}
@@ -106,15 +108,21 @@ static SearchLimits parseGo(std::istringstream &stream, Color sideToMove){
 	int increment = sideToMove == White ? state.winc : state.binc;
 	if (limits.moveTimeMs == -1 && remaining != -1)
 		limits.moveTimeMs = timeForMove(remaining, increment, state.movesToGo);
+	if (state.depth != -1)
+		limits.maxDepth = state.depth;
+	else if (limits.moveTimeMs != -1)
+		limits.maxDepth = 64;
+	// else keep default of 5
+
 	return limits;
 }
 
-static void handleGo(std::istringstream &stream, const Position &position){
+static void handleGo(std::istringstream &stream, const Position &position) {
 	SearchLimits limits = parseGo(stream, position.getSideToMove());
 	if (position.legalMoves().empty())
 		std::cout << "bestmove 0000" << std::endl;
 	else
-		std::cout << "bestmove " << findBestMoveIterative(position, limits.maxDepth).toString() << std::endl;
+		std::cout << "bestmove " << findBestMoveIterative(position, limits).toString() << std::endl;
 }
 
 void uciLoop() {
@@ -133,11 +141,9 @@ void uciLoop() {
 			std::cout << "readyok" << std::endl;
 		} else if (command == "position") {
 			handlePosition(stream, position);
-		} 
-		else if (command == "go") {
+		} else if (command == "go") {
 			handleGo(stream, position);
-		} 
-		else if (command == "quit") {
+		} else if (command == "quit") {
 			break;
 		}
 	}
