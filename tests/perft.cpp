@@ -1,5 +1,6 @@
 #include "perft.h"
 #include "position.h"
+#include "zobrist.h"
 #include <cstdint>
 #include <iostream>
 
@@ -17,6 +18,28 @@ constexpr Test tests[] = {
 	{"rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8", 3, 62379},
 };
 
+// piece hash computed from scratch, to check the one updated by putPiece and removePiece
+ulong computePieceHash(const Board &board) {
+	ulong hash = 0;
+	for (int sq = 0; sq < 64; sq++) {
+		Piece piece = board.pieceOn(sq);
+		if (piece != NoPiece) hash ^= Zobrist::keys.pieces[piece][sq];
+	}
+	return hash;
+}
+
+// is the piece hash right in every position up to this depth?
+bool checkHash(const Position &position, int depth) {
+	if (position.getBoard().getHash() != computePieceHash(position.getBoard())) return false;
+	if (depth == 0) return true;
+	for (Move move : position.legalMoves()) {
+		Position next = position;
+		next.makeMove(move);
+		if (!checkHash(next, depth - 1)) return false;
+	}
+	return true;
+}
+
 int main() {
 	int failed = 0;
 	for (const Test &test : tests) {
@@ -27,6 +50,11 @@ int main() {
 		std::cout << (ok ? "ok    " : "FAILED") << "  depth " << test.depth
 			  << "  " << nodes << " nodes  " << test.fen << "\n";
 		if (!ok) std::cout << "        expected " << test.expected << "\n";
+
+		if (!checkHash(Position::fromFen(test.fen), 3)) {
+			failed++;
+			std::cout << "FAILED  wrong piece hash  " << test.fen << "\n";
+		}
 	}
 
 	if (failed) {

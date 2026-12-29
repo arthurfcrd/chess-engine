@@ -28,6 +28,7 @@ private:
 	ulong pieces[12] = {};
 	ulong occupancy[2] = {};
 	Piece mailbox[64];
+	ulong hash = 0;
 public:
 	Board();
 
@@ -41,6 +42,7 @@ public:
 	ulong occupancyOf(Color c) const { return occupancy[c]; }
 	ulong occupied() const { return occupancyOf(White) | occupancyOf(Black); }
 
+	ulong getHash() const { return hash; }
 	Piece pieceOn(int sq) const { return mailbox[sq]; }
 	int kingSquare(Color c) const;
 

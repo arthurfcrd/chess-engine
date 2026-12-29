@@ -3,6 +3,7 @@
 #include "board.h"
 #include "move.h"
 #include "types.h"
+#include "zobrist.h"
 #include <cassert>
 #include <cstddef>
 #include <iostream>
@@ -267,4 +268,16 @@ std::vector<Move> Position::legalMoves() const {
 	}
 
 	return legal;
+}
+
+ulong Position::hash() const {
+	ulong h = board.getHash();
+	h ^= Zobrist::keys.castling[castling];
+	if (enPassant != NoSquare
+		&& (pawnAttacks(enPassant, opposite(sideToMove)) & board.piecesOf(makePiece(sideToMove, Pawn)))
+	)
+		h ^= Zobrist::keys.enPassant[fileOf(enPassant)];
+	if (sideToMove == Black)
+		h ^= Zobrist::keys.blackToMove;
+	return h;
 }

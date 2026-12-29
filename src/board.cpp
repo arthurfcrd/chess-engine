@@ -1,6 +1,7 @@
 #include "board.h"
 #include "attacks.h"
 #include "types.h"
+#include "zobrist.h"
 #include <cassert>
 #include <cstddef>
 #include <iostream>
@@ -96,6 +97,7 @@ void Board::putPiece(Piece p, int sq) {
 	pieces[p] |= bit(sq);
 	occupancy[colorOf(p)] |= bit(sq);
 	mailbox[sq] = p;
+	hash ^= Zobrist::keys.pieces[p][sq];
 }
 
 void Board::removePiece(int sq) {
@@ -105,6 +107,7 @@ void Board::removePiece(int sq) {
 	pieces[p] ^= bit(sq);
 	occupancy[colorOf(p)] ^= bit(sq);
 	mailbox[sq] = NoPiece;
+	hash ^= Zobrist::keys.pieces[p][sq];
 }
 
 bool Board::isSquareAttacked(int sq, Color by) const {
