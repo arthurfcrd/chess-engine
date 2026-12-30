@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <iostream>
 #include <vector>
+#include <algorithm>
 
 using Time = std::chrono::steady_clock;
 using ms = std::chrono::milliseconds;
@@ -19,10 +20,31 @@ static Time::time_point deadline;
 static bool isTimed;
 static bool stopped = false;
 
-struct SearchResult {
-	Move bestMove = Move();
-	int eval = 0;
-};
+static TranspositionTable transpositionTable;
+
+TranspositionEntry TranspositionTable::lookup(const Position& position) const {
+	ulong posHash = position.hash();
+	TranspositionEntry storedEntry = entries[posHash % tableSize];
+	if (storedEntry.fullHash == posHash)
+		return storedEntry;
+	else
+		return TranspositionEntry {};
+}
+
+void TranspositionTable::store(const Position& position, int depth, SearchResult result, NodeType type){
+	ulong posHash = position.hash();
+	TranspositionEntry newEntry {
+		.depth = depth,
+		.result = result,
+		.fullHash = posHash,
+		.type = type
+	};
+	entries[posHash % tableSize] = newEntry;
+}
+
+void TranspositionTable::clear() {
+	std::fill(entries.begin(), entries.end(), TranspositionEntry {});
+}
 
 static bool shouldStop() {
 	if (stopped)
@@ -123,21 +145,36 @@ int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 		else
 			return 0;
 	}
-	sortMoves(position, legalMoves, Move()); // look at 'better' moves first to prune more branches
-	int value = -MateScore;
+	TranspositionEntry tableEntry = transpositionTable.lookup(position);
+	Move storedBestMove = tableEntry.result.bestMove;
+	sortMoves(position, legalMoves, storedBestMove); // look at 'better' moves first to prune more branches
+	SearchResult bestResult = {
+		.bestMove = Move {},
+		.eval = -MateScore
+	};
+	int savedAlpha = alpha;
 	for (const auto &move : legalMoves) {
 		Position next = position;
 		next.makeMove(move);
-		int score = -negamax(next, depth - 1, ply + 1, -beta, -alpha);
+		int nextEval;
+		nextEval = -negamax(next, depth - 1, ply + 1, -beta, -alpha);
 		if (stopped)
 			return 0;
-		if (score > value)
-			value = score;
-		alpha = alpha > value ? alpha : value;
+		if (nextEval > bestResult.eval) {
+			bestResult.eval = nextEval;
+			bestResult.bestMove = move;
+		}
+		alpha = alpha > bestResult.eval ? alpha : bestResult.eval;
 		if (alpha >= beta)
 			break;
 	}
-	return value;
+	NodeType type = (
+		bestResult.eval >= beta ? NodeType::LowerBound : (
+		bestResult.eval <= savedAlpha ? NodeType::UpperBound :
+		NodeType::Exact)
+	);
+	transpositionTable.store(position, depth, bestResult, type);
+	return bestResult.eval;
 }
 
 static SearchResult findBestMoveAtDepth(const Position &position, int depth, Move previousBest) {
