@@ -134,6 +134,20 @@ int quiescence(const Position &position, int ply, int alpha, int beta) {
 	return bestEval;
 }
 
+constexpr int MateThreshold = MateScore - 1000; // beyond this, the score is a mate
+
+// mate scores count plies from the root, but the table needs them from the position itself
+static int scoreToTable(int score, int ply) {
+	if (score > MateThreshold) return score + ply;
+	if (score < -MateThreshold) return score - ply;
+	return score;
+}
+
+static int scoreFromTable(int score, int ply) {
+	if (score > MateThreshold) return score - ply;
+	if (score < -MateThreshold) return score + ply;
+	return score;
+}
 int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 	if (depth == 0)
 		return quiescence(position, ply, alpha,
@@ -142,6 +156,16 @@ int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 	nodeCount++;
 	if (isTimed && shouldStop())
 		return 0;
+
+	TranspositionEntry tableEntry = transpositionTable.lookup(position);
+	int storedEval = scoreFromTable(tableEntry.result.eval, ply);
+	if (tableEntry.depth >= depth && (
+		tableEntry.type == NodeType::Exact ||
+		(tableEntry.type == NodeType::UpperBound && storedEval <= alpha) ||
+		(tableEntry.type == NodeType::LowerBound && storedEval >= beta)
+	))
+		return storedEval;
+
 	std::vector<Move> legalMoves = position.legalMoves();
 	if (legalMoves.empty()) {
 		if (position.isInCheck(position.getSideToMove()))
@@ -149,7 +173,7 @@ int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 		else
 			return 0;
 	}
-	TranspositionEntry tableEntry = transpositionTable.lookup(position);
+
 	Move storedBestMove = tableEntry.result.bestMove;
 	sortMoves(position, legalMoves, storedBestMove); // look at 'better' moves first to prune more branches
 	SearchResult bestResult = {
@@ -177,7 +201,8 @@ int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 		bestResult.eval <= savedAlpha ? NodeType::UpperBound :
 		NodeType::Exact)
 	);
-	transpositionTable.store(position, depth, bestResult, type);
+	SearchResult resultToStore = SearchResult {.bestMove = bestResult.bestMove, .eval = scoreToTable(bestResult.eval, ply)};
+	transpositionTable.store(position, depth, resultToStore, type);
 	return bestResult.eval;
 }
 
