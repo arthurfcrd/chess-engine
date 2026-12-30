@@ -64,8 +64,10 @@ static void printResult(const std::string &name, uint64_t nodes, Clock::time_poi
 void bench(int depth) {
 	nodeCount = 0;
 	auto start = Clock::now();
-	for (const char *fen : searchFens)
+	for (const char *fen : searchFens) {
+		clearTranspositionTable();
 		findBestMoveIterative(Position::fromFen(fen), SearchLimits {.maxDepth = depth});
+	}
 	printResult("search depth " + std::to_string(depth), nodeCount, start);
 
 	uint64_t nodes = 0;

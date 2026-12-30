@@ -22,6 +22,10 @@ static bool stopped = false;
 
 static TranspositionTable transpositionTable;
 
+void clearTranspositionTable() {
+	transpositionTable.clear();
+}
+
 TranspositionEntry TranspositionTable::lookup(const Position& position) const {
 	ulong posHash = position.hash();
 	TranspositionEntry storedEntry = entries[posHash % tableSize];
