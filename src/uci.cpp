@@ -151,6 +151,10 @@ void uciLoop() {
 			handlePosition(stream, position, history);
 		} else if (command == "go") {
 			handleGo(stream, position, history);
+		} else if (command == "ucinewgame") {
+			clearTranspositionTable();
+			history.clear();
+			position = Position::fromFen(startFen);
 		} else if (command == "quit") {
 			break;
 		}
