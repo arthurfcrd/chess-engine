@@ -20,7 +20,7 @@ struct MetaState {
 	int depth = -1;
 };
 
-static void handlePosition(std::istringstream &stream, Position &position) {
+static void handlePosition(std::istringstream &stream, Position &position, PositionHistory& history) {
 	std::string word;
 
 	stream >> word;
@@ -38,12 +38,14 @@ static void handlePosition(std::istringstream &stream, Position &position) {
 			return;
 		}
 	}
+	history.clear();
 	if (word != "moves")
 		return;
 	while (stream >> word) {
 		std::vector<Move> moves = position.legalMoves();
 		for (Move move : moves) {
 			if (move.toString() == word) {
+				history.push_back(position.hash());
 				position.makeMove(move);
 				break;
 			}
@@ -119,19 +121,20 @@ static SearchLimits parseGo(std::istringstream &stream, Color sideToMove) {
 	return limits;
 }
 
-static void handleGo(std::istringstream &stream, const Position &position) {
+static void handleGo(std::istringstream &stream, const Position &position, const PositionHistory& history) {
 	SearchLimits limits = parseGo(stream, position.getSideToMove());
 	limits.printInfo = true;
 	if (position.legalMoves().empty())
 		std::cout << "bestmove 0000" << std::endl;
 	else {
-		Move bestMove = findBestMoveIterative(position, limits);
+		Move bestMove = findBestMoveIterative(position, limits, history);
 		std::cout << "bestmove " << bestMove.toString() << std::endl;
 	}
 }
 
 void uciLoop() {
 	Position position = Position::fromFen(startFen);
+	PositionHistory history = {};
 	std::string line;
 	while (std::getline(std::cin, line)) {
 		std::istringstream stream(line);
@@ -145,9 +148,9 @@ void uciLoop() {
 		} else if (command == "isready") {
 			std::cout << "readyok" << std::endl;
 		} else if (command == "position") {
-			handlePosition(stream, position);
+			handlePosition(stream, position, history);
 		} else if (command == "go") {
-			handleGo(stream, position);
+			handleGo(stream, position, history);
 		} else if (command == "quit") {
 			break;
 		}

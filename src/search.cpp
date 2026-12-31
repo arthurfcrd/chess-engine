@@ -148,7 +148,18 @@ static int scoreFromTable(int score, int ply) {
 	if (score < -MateThreshold) return score + ply;
 	return score;
 }
-int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
+
+static bool isRepetition(const PositionHistory& history, ulong hash, int halfMoveClock) {
+	int size = history.size();
+	int limit = std::min(size, halfMoveClock);
+	for (int i = 4; i <= limit; i += 2)
+		// only look at the 2nd repetition because if a side can force a position once, it can usually do it again
+		if (history[size - i] == hash)
+			return true;
+	return false;
+}
+
+int negamax(const Position &position, PositionHistory& history, int depth, int ply, int alpha, int beta) {
 	if (depth == 0)
 		return quiescence(position, ply, alpha,
 		                  beta); // still look through possible captures to avoid leaving pieces
@@ -157,9 +168,13 @@ int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 	if (isTimed && shouldStop())
 		return 0;
 
+	ulong posHash = position.hash();
+	if (isRepetition(history, posHash, position.getHalfMoveClock()))
+		return 0;
+
 	TranspositionEntry tableEntry = transpositionTable.lookup(position);
 	int storedEval = scoreFromTable(tableEntry.result.eval, ply);
-	if (tableEntry.depth >= depth && (
+	if (position.getHalfMoveClock() < 100 && tableEntry.depth >= depth && (
 		tableEntry.type == NodeType::Exact ||
 		(tableEntry.type == NodeType::UpperBound && storedEval <= alpha) ||
 		(tableEntry.type == NodeType::LowerBound && storedEval >= beta)
@@ -174,6 +189,9 @@ int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 			return 0;
 	}
 
+	if (position.getHalfMoveClock() >= 100)
+		return 0;
+
 	Move storedBestMove = tableEntry.result.bestMove;
 	sortMoves(position, legalMoves, storedBestMove); // look at 'better' moves first to prune more branches
 	SearchResult bestResult = {
@@ -185,7 +203,9 @@ int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 		Position next = position;
 		next.makeMove(move);
 		int nextEval;
-		nextEval = -negamax(next, depth - 1, ply + 1, -beta, -alpha);
+		history.push_back(posHash);
+		nextEval = -negamax(next, history, depth - 1, ply + 1, -beta, -alpha);
+		history.pop_back();
 		if (stopped)
 			return 0;
 		if (nextEval > bestResult.eval) {
@@ -206,7 +226,7 @@ int negamax(const Position &position, int depth, int ply, int alpha, int beta) {
 	return bestResult.eval;
 }
 
-static SearchResult findBestMoveAtDepth(const Position &position, int depth, Move previousBest) {
+static SearchResult findBestMoveAtDepth(const Position &position, PositionHistory& history, int depth, Move previousBest) {
 	assert(depth >= 1);
 	std::vector<Move> legalMoves = position.legalMoves();
 	if (legalMoves.empty())
@@ -214,10 +234,13 @@ static SearchResult findBestMoveAtDepth(const Position &position, int depth, Mov
 	sortMoves(position, legalMoves, previousBest);
 	SearchResult result;
 	int bestEval = -MateScore;
+	ulong posHash = position.hash();
 	for (Move move : legalMoves) {
 		Position next = position;
 		next.makeMove(move);
-		int eval = -negamax(next, depth - 1, 1, -MateScore, -bestEval);
+		history.push_back(posHash);
+		int eval = -negamax(next, history, depth - 1, 1, -MateScore, -bestEval);
+		history.pop_back();
 		if (stopped)
 			return SearchResult{};
 		if (eval > bestEval) {
@@ -252,7 +275,7 @@ static void printSearchInfo(int depth, SearchResult result, uint64_t nodes, int6
 	std::cout << std::endl;
 }
 
-Move findBestMoveIterative(const Position &position, SearchLimits limits) {
+Move findBestMoveIterative(const Position &position, SearchLimits limits, PositionHistory history) {
 	Time::time_point startTime = Time::now();
 	uint64_t startNodeCount = nodeCount;
 	isTimed = false;
@@ -265,7 +288,7 @@ Move findBestMoveIterative(const Position &position, SearchLimits limits) {
 	for (int depth = 1; depth <= maxDepth; depth++) {
 		if (limits.moveTimeMs != -1 && depth > 1)
 			isTimed = true;
-		result = findBestMoveAtDepth(position, depth, result.bestMove);
+		result = findBestMoveAtDepth(position, history, depth, result.bestMove);
 		if (stopped)
 			break;
 		bestResult = result;

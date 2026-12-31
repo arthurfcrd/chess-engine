@@ -31,6 +31,8 @@ struct TranspositionEntry {
 	NodeType type = NodeType::Exact;
 };
 
+using PositionHistory = std::vector<ulong>; // hashes of the positions before the current one
+
 class TranspositionTable {
 private:
 	std::vector<TranspositionEntry> entries;
@@ -42,7 +44,7 @@ public:
 };
 
 int quiescence(const Position &position, int ply, int alpha, int beta);
-int negamax(const Position& position, int depth, int ply, int alpha, int beta); // best score for the side to move
-Move findBestMoveIterative(const Position& position, SearchLimits limits);
+int negamax(const Position& position, PositionHistory& history, int depth, int ply, int alpha, int beta); // best score for the side to move
+Move findBestMoveIterative(const Position& position, SearchLimits limits, PositionHistory history = {});
 
 void clearTranspositionTable();

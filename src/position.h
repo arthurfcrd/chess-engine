@@ -37,6 +37,7 @@ public:
 
 	const Board& getBoard() const { return board; }
 	Color getSideToMove() const { return sideToMove; }
+	int getHalfMoveClock() const { return halfMoveClock; }
 
 	bool isInCheck(Color c) const { return board.isSquareAttacked(board.kingSquare(c), opposite(c)); }
 	void makeMove(Move move);
