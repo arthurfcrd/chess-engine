@@ -45,8 +45,8 @@ int main() {
 		Position position = Position::fromFen(test.fen);
 		for (int depth = 1; depth <= test.maxDepth; depth++) {
 			int expected = plainNegamax(position, depth, 0);
-			PositionHistory history;
-			int actual = negamax(position, history, depth, 0, -MateScore, MateScore);
+			SearchContext context;
+			int actual = negamax(position, context, depth, 0, -MateScore, MateScore);
 
 			// the chosen move must reach the best score too
 			Position next = position;

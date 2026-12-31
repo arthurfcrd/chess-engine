@@ -61,9 +61,13 @@ static bool shouldStop() {
 	return stopped;
 }
 
-static int scoreMove(const Position &position, Move move, Move firstMove) {
+static int scoreMove(const Position &position, Move move, Move firstMove, const Killers& killers) {
 	if (move == firstMove)
 		return 1000000;
+	if (move == killers[0])
+		return 90;
+	if (move == killers[1])
+		return 80;
 	const Board &board = position.getBoard();
 	int score = 0;
 	if (move.isCapture()) {
@@ -80,11 +84,11 @@ static int scoreMove(const Position &position, Move move, Move firstMove) {
 }
 
 static void sortMoves(const Position &position, std::vector<Move> &moves,
-                      Move tryFirst) { // sort moves in place by score
+                      Move tryFirst, const Killers& killers = {}) { // sort moves in place by score
 	int scores[256]; // there won't be more legal moves than that for any given position
 	for (size_t i = 0; i < moves.size(); i++) {
 		Move move = moves[i];
-		int score = scoreMove(position, move, tryFirst);
+		int score = scoreMove(position, move, tryFirst, killers);
 		size_t j = i;
 		while (j > 0 && scores[j - 1] < score) {
 			moves[j] = moves[j - 1];
@@ -159,7 +163,7 @@ static bool isRepetition(const PositionHistory& history, ulong hash, int halfMov
 	return false;
 }
 
-int negamax(const Position &position, PositionHistory& history, int depth, int ply, int alpha, int beta) {
+int negamax(const Position &position, SearchContext& context, int depth, int ply, int alpha, int beta) {
 	if (depth == 0)
 		return quiescence(position, ply, alpha,
 		                  beta); // still look through possible captures to avoid leaving pieces
@@ -169,7 +173,7 @@ int negamax(const Position &position, PositionHistory& history, int depth, int p
 		return 0;
 
 	ulong posHash = position.hash();
-	if (isRepetition(history, posHash, position.getHalfMoveClock()))
+	if (isRepetition(context.history, posHash, position.getHalfMoveClock()))
 		return 0;
 
 	TranspositionEntry tableEntry = transpositionTable.lookup(position);
@@ -193,7 +197,7 @@ int negamax(const Position &position, PositionHistory& history, int depth, int p
 		return 0;
 
 	Move storedBestMove = tableEntry.result.bestMove;
-	sortMoves(position, legalMoves, storedBestMove); // look at 'better' moves first to prune more branches
+	sortMoves(position, legalMoves, storedBestMove, context.killers[ply]); // look at 'better' moves first to prune more branches
 	SearchResult bestResult = {
 		.bestMove = Move {},
 		.eval = -MateScore
@@ -203,9 +207,9 @@ int negamax(const Position &position, PositionHistory& history, int depth, int p
 		Position next = position;
 		next.makeMove(move);
 		int nextEval;
-		history.push_back(posHash);
-		nextEval = -negamax(next, history, depth - 1, ply + 1, -beta, -alpha);
-		history.pop_back();
+		context.history.push_back(posHash);
+		nextEval = -negamax(next, context, depth - 1, ply + 1, -beta, -alpha);
+		context.history.pop_back();
 		if (stopped)
 			return 0;
 		if (nextEval > bestResult.eval) {
@@ -213,8 +217,16 @@ int negamax(const Position &position, PositionHistory& history, int depth, int p
 			bestResult.bestMove = move;
 		}
 		alpha = alpha > bestResult.eval ? alpha : bestResult.eval;
-		if (alpha >= beta)
+		if (alpha >= beta) {
+			if (!move.isCapture() && !move.isPromotion()){
+				Killers& killers = context.killers[ply];
+				if (move != killers[0]){
+					killers[1] = killers[0];
+					killers[0] = move;
+				}
+			}
 			break;
+		}
 	}
 	NodeType type = (
 		bestResult.eval >= beta ? NodeType::LowerBound : (
@@ -226,7 +238,7 @@ int negamax(const Position &position, PositionHistory& history, int depth, int p
 	return bestResult.eval;
 }
 
-static SearchResult findBestMoveAtDepth(const Position &position, PositionHistory& history, int depth, Move previousBest) {
+static SearchResult findBestMoveAtDepth(const Position &position, SearchContext& context, int depth, Move previousBest) {
 	assert(depth >= 1);
 	std::vector<Move> legalMoves = position.legalMoves();
 	if (legalMoves.empty())
@@ -238,9 +250,9 @@ static SearchResult findBestMoveAtDepth(const Position &position, PositionHistor
 	for (Move move : legalMoves) {
 		Position next = position;
 		next.makeMove(move);
-		history.push_back(posHash);
-		int eval = -negamax(next, history, depth - 1, 1, -MateScore, -bestEval);
-		history.pop_back();
+		context.history.push_back(posHash);
+		int eval = -negamax(next, context, depth - 1, 1, -MateScore, -bestEval);
+		context.history.pop_back();
 		if (stopped)
 			return SearchResult{};
 		if (eval > bestEval) {
@@ -283,12 +295,13 @@ Move findBestMoveIterative(const Position &position, SearchLimits limits, Positi
 	if (limits.moveTimeMs != -1) {
 		deadline = startTime + std::chrono::milliseconds(limits.moveTimeMs);
 	}
-	int maxDepth = limits.maxDepth;
+	int maxDepth = std::min(limits.maxDepth, MaxPly);
 	SearchResult result, bestResult;
+	SearchContext context = {history, {}};
 	for (int depth = 1; depth <= maxDepth; depth++) {
 		if (limits.moveTimeMs != -1 && depth > 1)
 			isTimed = true;
-		result = findBestMoveAtDepth(position, history, depth, result.bestMove);
+		result = findBestMoveAtDepth(position, context, depth, result.bestMove);
 		if (stopped)
 			break;
 		bestResult = result;

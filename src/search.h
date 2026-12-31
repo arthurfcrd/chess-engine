@@ -2,10 +2,12 @@
 #include "position.h"
 #include <cstdint>
 #include <vector>
+#include <array>
 
 extern uint64_t nodeCount; // positions visited by negamax, reset by the caller
 
 constexpr size_t tableSize = 1 << 20;
+constexpr int MaxPly = 128;
 
 struct SearchLimits {
 	int moveTimeMs = -1; // -1 for no limit
@@ -16,6 +18,14 @@ struct SearchLimits {
 struct SearchResult {
 	Move bestMove = Move();
 	int eval = 0;
+};
+
+using Killers = std::array<Move, 2>; // [0] is the most recent
+using PositionHistory = std::vector<ulong>; // hashes of the positions before the current one
+
+struct SearchContext {
+	PositionHistory history;
+	std::array<Killers, MaxPly> killers {};
 };
 
 enum class NodeType : int {
@@ -31,8 +41,6 @@ struct TranspositionEntry {
 	NodeType type = NodeType::Exact;
 };
 
-using PositionHistory = std::vector<ulong>; // hashes of the positions before the current one
-
 class TranspositionTable {
 private:
 	std::vector<TranspositionEntry> entries;
@@ -44,7 +52,7 @@ public:
 };
 
 int quiescence(const Position &position, int ply, int alpha, int beta);
-int negamax(const Position& position, PositionHistory& history, int depth, int ply, int alpha, int beta); // best score for the side to move
+int negamax(const Position& position, SearchContext& context, int depth, int ply, int alpha, int beta); // best score for the side to move
 Move findBestMoveIterative(const Position& position, SearchLimits limits, PositionHistory history = {});
 
 void clearTranspositionTable();
