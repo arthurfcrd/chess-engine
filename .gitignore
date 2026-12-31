@@ -67,5 +67,10 @@ vcpkg_installed/
 Testing/
 .cache/
 
+# engine matches
+builds/
+openings/
+__pycache__/
+
 # personal notes
 TODO.md

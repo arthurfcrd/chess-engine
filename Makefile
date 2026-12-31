@@ -18,6 +18,15 @@ test:
 bench: release
 	python3 scripts/bench.py
 
+# play two versions against each other, the result is added to matches.csv
+# make match, or: make match NEW=3c6e1ac OLD=3ef4ef5, with GAMES=500 for a fixed length
+match:
+	python3 scripts/match.py $(if $(NEW),--new $(NEW)) $(if $(OLD),--old $(OLD)) $(if $(GAMES),--games $(GAMES))
+
+# play the milestones listed in scripts/history.py against each other (hours, can be resumed)
+history:
+	python3 scripts/history.py
+
 play: check-gui release
 	xboard -fcp ./chess-engine -fd "$(CURDIR)" -fUCI -mode MachineBlack -tc 10 -inc 5
 
@@ -28,4 +37,4 @@ check-gui:
 		echo "  macOS: brew install --cask xquartz && brew install xboard polyglot"; \
 		exit 1; }
 
-.PHONY: debug release test bench play check-gui
+.PHONY: debug release test bench match history play check-gui
