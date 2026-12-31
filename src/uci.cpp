@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <stdexcept>
 
 constexpr const char *startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 constexpr int latencyMargin = 50;
@@ -23,19 +24,20 @@ static void handlePosition(std::istringstream &stream, Position &position) {
 	std::string word;
 
 	stream >> word;
-	if (word == "startpos")
-		position = Position::fromFen(startFen);
-	else if (word == "fen") {
-		std::string fen, field;
-		for (int i = 0; i < 6 && stream >> field; i++) {
-			if (i > 0)
-				fen += ' ';
-			fen += field;
+	if (word == "startpos") {
+			position = Position::fromFen(startFen);
+			stream >> word; // "moves" or nothing
+	} else if (word == "fen") {
+		std::string fen;
+		while (stream >> word && word != "moves")
+			fen += word + ' ';
+		try {
+			position = Position::fromFen(fen);
+		} catch (const std::invalid_argument &) {
+			std::cout << "info string invalid FEN" << std::endl;
+			return;
 		}
-		position = Position::fromFen(fen);
 	}
-
-	stream >> word; // "moves" or nothing
 	if (word != "moves")
 		return;
 	while (stream >> word) {

@@ -17,9 +17,13 @@ Position Position::fromFen(const std::string &fen) {
 	Position position;
 	std::istringstream stream(fen);
 	std::string pieces, side, castlingField, enPassantField;
-	int halfMove, fullMove;
-	if (!(stream >> pieces >> side >> castlingField >> enPassantField >> halfMove >> fullMove) ||
-	    halfMove < 0 || fullMove < 0)
+	int halfMove = 0, fullMove = 1;
+	if (!(stream >> pieces >> side >> castlingField >> enPassantField))
+        throw std::invalid_argument("Invalid FEN");
+	// the counters are optional
+	if (stream >> halfMove)
+		stream >> fullMove;
+	if (halfMove < 0 || fullMove < 0)
 		throw std::invalid_argument("Invalid FEN");
 	// board
 	position.board = position.board.fromFen(pieces);
