@@ -18,6 +18,7 @@ MILESTONES = [  # oldest first
     "a90597b",  # transposition table scores
     "b9e3c5b",  # precomputed attacks
     "3c6e1ac",  # draws
+    "e09d699",  # killer moves
 ]
 
 
