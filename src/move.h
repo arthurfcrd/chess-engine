@@ -41,6 +41,7 @@ public:
 	
 	constexpr bool isCapture() const { return flag() & 4; }
 	constexpr bool isPromotion() const { return flag() & 8; }
+	constexpr bool isQuiet() const { return !isCapture() && !isPromotion(); }
 	constexpr PieceType promotionType() const { 
 		assert(isPromotion());
 		return PieceType(Knight + (flag() & 0b11)); 

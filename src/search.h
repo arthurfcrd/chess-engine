@@ -26,6 +26,7 @@ using PositionHistory = std::vector<ulong>; // hashes of the positions before th
 struct SearchContext {
 	PositionHistory history;
 	std::array<Killers, MaxPly> killers {};
+	int quietHistory[2][64][64] = {};
 };
 
 enum class NodeType : int {

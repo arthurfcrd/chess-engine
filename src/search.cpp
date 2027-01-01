@@ -61,34 +61,39 @@ static bool shouldStop() {
 	return stopped;
 }
 
-static int scoreMove(const Position &position, Move move, Move firstMove, const Killers& killers) {
+static int scoreMove(const Position &position, Move move, Move firstMove, const SearchContext* context, int ply) {
 	if (move == firstMove)
-		return 1000000;
-	if (move == killers[0])
-		return 90;
-	if (move == killers[1])
-		return 80;
+		return 10000000;
+	if (move.isQuiet()) {
+		if (!context) // quiescence: no killers, no history
+			return 0;
+		if (move == context->killers[ply][0])
+			return 900000;
+		if (move == context->killers[ply][1])
+			return 800000;
+		return context->quietHistory[position.getSideToMove()][move.from()][move.to()];
+	}
 	const Board &board = position.getBoard();
 	int score = 0;
 	if (move.isCapture()) {
 		PieceType attacker = typeOf(board.pieceOn(move.from()));
 		PieceType victim = move.flag() == EnPassant ? Pawn : typeOf(board.pieceOn(move.to()));
-		score += 100 + 10 * searchValues[victim] -
-		         searchValues[attacker]; // add 100 so that captures are ahead of quiet moves
+		score += 1000000 + 10 * searchValues[victim] -
+		         searchValues[attacker]; // add so that captures are ahead of quiet moves
 	}
 	if (move.isPromotion()) {
 		PieceType newPiece = move.promotionType();
-		score += 100 + 10 * searchValues[newPiece];
+		score += 1000000 + 10 * searchValues[newPiece];
 	}
 	return score;
 }
 
 static void sortMoves(const Position &position, std::vector<Move> &moves,
-                      Move tryFirst, const Killers& killers = {}) { // sort moves in place by score
+                      Move tryFirst, const SearchContext* context = nullptr, int ply = 0) { // sort moves in place by score
 	int scores[256]; // there won't be more legal moves than that for any given position
 	for (size_t i = 0; i < moves.size(); i++) {
 		Move move = moves[i];
-		int score = scoreMove(position, move, tryFirst, killers);
+		int score = scoreMove(position, move, tryFirst, context, ply);
 		size_t j = i;
 		while (j > 0 && scores[j - 1] < score) {
 			moves[j] = moves[j - 1];
@@ -197,7 +202,7 @@ int negamax(const Position &position, SearchContext& context, int depth, int ply
 		return 0;
 
 	Move storedBestMove = tableEntry.result.bestMove;
-	sortMoves(position, legalMoves, storedBestMove, context.killers[ply]); // look at 'better' moves first to prune more branches
+	sortMoves(position, legalMoves, storedBestMove, &context, ply); // look at 'better' moves first to prune more branches
 	SearchResult bestResult = {
 		.bestMove = Move {},
 		.eval = -MateScore
@@ -218,12 +223,14 @@ int negamax(const Position &position, SearchContext& context, int depth, int ply
 		}
 		alpha = alpha > bestResult.eval ? alpha : bestResult.eval;
 		if (alpha >= beta) {
-			if (!move.isCapture() && !move.isPromotion()){
+			if (move.isQuiet()){
 				Killers& killers = context.killers[ply];
 				if (move != killers[0]){
 					killers[1] = killers[0];
 					killers[0] = move;
 				}
+				int &score = context.quietHistory[position.getSideToMove()][move.from()][move.to()];
+				score = std::min(score + depth * depth, 700000); // stays below the killers
 			}
 			break;
 		}
@@ -243,7 +250,7 @@ static SearchResult findBestMoveAtDepth(const Position &position, SearchContext&
 	std::vector<Move> legalMoves = position.legalMoves();
 	if (legalMoves.empty())
 		return SearchResult{};
-	sortMoves(position, legalMoves, previousBest);
+	sortMoves(position, legalMoves, previousBest, &context, 0);
 	SearchResult result;
 	int bestEval = -MateScore;
 	ulong posHash = position.hash();
@@ -297,7 +304,7 @@ Move findBestMoveIterative(const Position &position, SearchLimits limits, Positi
 	}
 	int maxDepth = std::min(limits.maxDepth, MaxPly);
 	SearchResult result, bestResult;
-	SearchContext context = {history, {}};
+	SearchContext context = {history, {}, {}};
 	for (int depth = 1; depth <= maxDepth; depth++) {
 		if (limits.moveTimeMs != -1 && depth > 1)
 			isTimed = true;
