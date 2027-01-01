@@ -153,35 +153,35 @@ void Position::addMoves(int from, ulong targets, std::vector<Move>& moves) const
 	}
 }
 
-void Position::generateKnightMoves(std::vector<Move>& moves) const {
+void Position::generateKnightMoves(std::vector<Move>& moves, ulong squareFilter) const {
 	ulong knights = board.piecesOf(makePiece(sideToMove, Knight));
 	while (knights) {
 		int knightSq = popLsb(knights);
-		ulong attacked = knightAttacks(knightSq) & ~board.occupancyOf(sideToMove); // don't capture your own pieces...
+		ulong attacked = knightAttacks(knightSq) & squareFilter; // don't capture your own pieces...
 		addMoves(knightSq, attacked, moves);
 	}
 }
 
-void Position::generateKingMoves(std::vector<Move>& moves) const {
+void Position::generateKingMoves(std::vector<Move>& moves, ulong squareFilter) const {
 	int kingSq = board.kingSquare(sideToMove);
-	ulong attacked = kingAttacks(kingSq) & ~board.occupancyOf(sideToMove);
+	ulong attacked = kingAttacks(kingSq) & squareFilter;
 	addMoves(kingSq, attacked, moves);
 }
 
-void Position::generateBishopMoves(std::vector<Move>& moves) const {
+void Position::generateBishopMoves(std::vector<Move>& moves, ulong squareFilter) const {
 	ulong bishops = board.piecesOf(makePiece(sideToMove, Bishop));
 	while (bishops) {
 		int bishopSq = popLsb(bishops);
-		ulong attacked = bishopAttacks(bishopSq, board.occupied()) & ~board.occupancyOf(sideToMove);
+		ulong attacked = bishopAttacks(bishopSq, board.occupied()) & squareFilter;
 		addMoves(bishopSq, attacked, moves);
 	}
 }
 
-void Position::generateRookMoves(std::vector<Move> &moves) const {
+void Position::generateRookMoves(std::vector<Move> &moves, ulong squareFilter) const {
 	ulong rooks = board.piecesOf(makePiece(sideToMove, Rook));
 	while (rooks) {
 		int rookSq = popLsb(rooks);
-		ulong attacked = rookAttacks(rookSq, board.occupied()) & ~board.occupancyOf(sideToMove);
+		ulong attacked = rookAttacks(rookSq, board.occupied()) & squareFilter;
 		addMoves(rookSq, attacked, moves);
 	}
 }
@@ -198,10 +198,11 @@ static void addPawnMoves(int from, int to, bool capture, std::vector<Move>& move
 	}
 }
 
-void Position::generatePawnMoves(std::vector<Move> &moves) const {
+void Position::generatePawnMoves(std::vector<Move> &moves, bool noisyOnly) const {
 	ulong pawns = board.piecesOf(makePiece(sideToMove, Pawn));
 	int forward = sideToMove == White ? 8 : -8;
 	int startingRank = sideToMove == White ? 1 : 6;
+	int promotionRank = sideToMove == White ? 7 : 0;
 	while (pawns) {
 		int pawnSq = popLsb(pawns);
 		ulong attacked = pawnAttacks(pawnSq, sideToMove);
@@ -216,7 +217,7 @@ void Position::generatePawnMoves(std::vector<Move> &moves) const {
 			moves.push_back(Move(pawnSq, enPassant, EnPassant));
 
 		// pushes
-		if (board.pieceOn(pawnSq + forward) == NoPiece) {
+		if ((!noisyOnly || rankOf(pawnSq + forward) == promotionRank) && board.pieceOn(pawnSq + forward) == NoPiece) {
 			addPawnMoves(pawnSq, pawnSq + forward, false, moves);
 			if (rankOf(pawnSq) == startingRank && board.pieceOn(pawnSq + 2 * forward) == NoPiece)
 				moves.push_back(Move(pawnSq, pawnSq + 2 * forward, DoublePush));
@@ -224,11 +225,11 @@ void Position::generatePawnMoves(std::vector<Move> &moves) const {
 	}
 }
 
-void Position::generateQueenMoves(std::vector<Move> &moves) const {
+void Position::generateQueenMoves(std::vector<Move> &moves, ulong squareFilter) const {
 	ulong queens = board.piecesOf(makePiece(sideToMove, Queen));
 	while (queens) { // there can be multiple queens
 		int queenSq = popLsb(queens);
-		ulong attacked = queenAttacks(queenSq, board.occupied()) & ~board.occupancyOf(sideToMove);
+		ulong attacked = queenAttacks(queenSq, board.occupied()) & squareFilter;
 		addMoves(queenSq, attacked, moves);
 	}
 }
@@ -262,20 +263,43 @@ std::vector<Move> Position::legalMoves() const {
 	moves.reserve(64);
 	legal.reserve(64);
 
+	ulong squareFilter = ~board.occupancyOf(sideToMove);
 	generatePawnMoves(moves);
-	generateKnightMoves(moves);
-	generateBishopMoves(moves);
-	generateRookMoves(moves);
-	generateQueenMoves(moves);
-	generateKingMoves(moves);
+	generateKnightMoves(moves, squareFilter);
+	generateBishopMoves(moves, squareFilter);
+	generateRookMoves(moves, squareFilter);
+	generateQueenMoves(moves, squareFilter);
+	generateKingMoves(moves, squareFilter);
 	generateCastlingMoves(moves);
-	
 
 	for (Move move : moves) {
 		Position after = *this;
 		after.makeMove(move);
 		if (!after.isInCheck(sideToMove))
 			legal.push_back(move);
+	}
+
+	return legal;
+}
+
+std::vector<Move> Position::legalNoisyMoves() const {
+	std::vector <Move> captures, legal;
+	captures.reserve(32);
+	legal.reserve(32);
+
+	ulong captureFilter = board.occupancyOf(opposite(sideToMove));
+	generatePawnMoves(captures, true);
+	generateKnightMoves(captures, captureFilter);
+	generateBishopMoves(captures, captureFilter);
+	generateRookMoves(captures, captureFilter);
+	generateQueenMoves(captures, captureFilter);
+	generateKingMoves(captures, captureFilter);
+
+	for (Move capture : captures) {
+		Position after = *this;
+		after.makeMove(capture);
+		if (!after.isInCheck(sideToMove))
+			legal.push_back(capture);
 	}
 
 	return legal;

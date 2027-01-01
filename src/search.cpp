@@ -110,12 +110,10 @@ int quiescence(const Position &position, int ply, int alpha, int beta) {
 	if (isTimed && shouldStop())
 		return 0;
 
-	std::vector<Move> legalMoves = position.legalMoves();
-	if (legalMoves.empty()) {
-		if (position.isInCheck(position.getSideToMove()))
+	if (position.isInCheck(position.getSideToMove())) {
+		std::vector<Move> legalMoves = position.legalMoves();
+		if (legalMoves.empty())
 			return -MateScore + ply; // to favor shorter mates
-		else
-			return 0;
 	}
 
 	int staticEval = evaluate(position);
@@ -126,10 +124,9 @@ int quiescence(const Position &position, int ply, int alpha, int beta) {
 	if (bestEval > alpha)
 		alpha = bestEval;
 
-	sortMoves(position, legalMoves, Move());
-	for (const auto &move : legalMoves) {
-		if (!move.isCapture() && !move.isPromotion())
-			continue;
+	std::vector<Move> noisyMoves = position.legalNoisyMoves();
+	sortMoves(position, noisyMoves, Move());
+	for (const auto &move : noisyMoves) {
 		Position next = position;
 		next.makeMove(move);
 		int score = -quiescence(next, ply + 1, -beta, -alpha);

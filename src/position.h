@@ -24,12 +24,12 @@ private:
 	int fullMoveNumber = 1;
 
 	void addMoves(int from, ulong targets, std::vector<Move>& moves) const;
-	void generateKnightMoves(std::vector<Move>& moves) const; // append to moves
-	void generateKingMoves(std::vector<Move>& moves) const; // append to moves
-	void generateBishopMoves(std::vector<Move>& moves) const; // append to moves
-	void generateRookMoves(std::vector<Move>& moves) const; // append to moves
-	void generateQueenMoves(std::vector<Move>& moves) const; // append to moves
-	void generatePawnMoves(std::vector<Move>& moves) const; // append to moves
+	void generateKnightMoves(std::vector<Move>& moves, ulong squareFilter) const; // append to moves
+	void generateKingMoves(std::vector<Move>& moves, ulong squareFilter) const; // append to moves
+	void generateBishopMoves(std::vector<Move>& moves, ulong squareFilter) const; // append to moves
+	void generateRookMoves(std::vector<Move>& moves, ulong squareFilter) const; // append to moves
+	void generateQueenMoves(std::vector<Move>& moves, ulong squareFilter) const; // append to moves
+	void generatePawnMoves(std::vector<Move>& moves, bool noisyOnly = false) const; // append to moves
 	void generateCastlingMoves(std::vector<Move>& moves) const; // append to moves
 public:
 	static Position fromFen(const std::string &fen);
@@ -43,6 +43,7 @@ public:
 	void makeNullMove();
 	void makeMove(Move move);
 	std::vector<Move> legalMoves() const;
+	std::vector<Move> legalNoisyMoves() const;
 	ulong hash() const;
 };
 
