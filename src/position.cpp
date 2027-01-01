@@ -86,6 +86,13 @@ void Position::print() const {
 	std::cout << std::endl;
 }
 
+void Position::makeNullMove() {
+	enPassant = NoSquare; // the right to capture en passant only lasts one move
+	halfMoveClock = 0;    // don't look for repetitions across a null move
+	if (sideToMove == Black) fullMoveNumber++;
+	sideToMove = opposite(sideToMove);
+}
+
 void Position::makeMove(Move move) {
 	// save the moving piece
 	Piece piece = board.pieceOn(move.from());

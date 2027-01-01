@@ -168,7 +168,7 @@ static bool isRepetition(const PositionHistory& history, ulong hash, int halfMov
 	return false;
 }
 
-int negamax(const Position &position, SearchContext& context, int depth, int ply, int alpha, int beta) {
+int negamax(const Position &position, SearchContext& context, int depth, int ply, int alpha, int beta, bool allowNull) {
 	if (depth == 0)
 		return quiescence(position, ply, alpha,
 		                  beta); // still look through possible captures to avoid leaving pieces
@@ -207,13 +207,26 @@ int negamax(const Position &position, SearchContext& context, int depth, int ply
 		.bestMove = Move {},
 		.eval = -MateScore
 	};
+
+	Color us = position.getSideToMove();
+	if (allowNull && depth >= 3 && !position.isInCheck(us) && position.getBoard().hasPieces(us)){
+		Position next = position;
+		next.makeNullMove();
+		context.history.push_back(posHash);
+		int nullEval = -negamax(next, context, depth - 3, ply + 1, -beta, -(beta - 1), false);
+		context.history.pop_back();
+		if (stopped)
+			return 0;
+		if (nullEval >= beta)
+			return nullEval > MateThreshold ? beta : nullEval; // don't trust a mate found by passing
+	}
+
 	int savedAlpha = alpha;
 	for (const auto &move : legalMoves) {
 		Position next = position;
 		next.makeMove(move);
-		int nextEval;
 		context.history.push_back(posHash);
-		nextEval = -negamax(next, context, depth - 1, ply + 1, -beta, -alpha);
+		int nextEval = -negamax(next, context, depth - 1, ply + 1, -beta, -alpha);
 		context.history.pop_back();
 		if (stopped)
 			return 0;

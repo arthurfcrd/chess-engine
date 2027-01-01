@@ -126,6 +126,11 @@ bool Board::isSquareAttacked(int sq, Color by) const {
 	return false;
 }
 
+bool Board::hasPieces(Color c) const {
+	return piecesOf(makePiece(c, Knight)) | piecesOf(makePiece(c, Bishop))
+	 | piecesOf(makePiece(c, Rook)) | piecesOf(makePiece(c, Queen));
+}
+
 int Board::kingSquare(Color c) const {
 	ulong king = piecesOf(makePiece(c, King));
 	assert(king);

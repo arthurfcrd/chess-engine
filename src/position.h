@@ -40,6 +40,7 @@ public:
 	int getHalfMoveClock() const { return halfMoveClock; }
 
 	bool isInCheck(Color c) const { return board.isSquareAttacked(board.kingSquare(c), opposite(c)); }
+	void makeNullMove();
 	void makeMove(Move move);
 	std::vector<Move> legalMoves() const;
 	ulong hash() const;
